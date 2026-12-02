@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulários n8n com IA</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: cabeçalho com tese + seletor de ordem; trilha vertical de módulos (cada um com selo de nível); recursos e checklist no fim. */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#14181f; --muted:#566070; --line:#dde1e8;
+  --accent:#e8472f; --accent-ink:#ffffff; --accent-soft:#fdebe7;
+  --adv:#5b3fd1; --mid:#0f7b8a; --basic:#2f7d3b;
+  --code-bg:#10151d; --code-fg:#e6ebf2;
+  --font-display:"Space Grotesk",system-ui,sans-serif;
+  --font-body:"Inter",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f131a; --surface:#171c25; --fg:#e8ecf2; --muted:#9aa5b5; --line:#2a313d;
+  --accent:#ff6a52; --accent-ink:#1a0b08; --accent-soft:#2c1814;
+  --adv:#a592ff; --mid:#4fc3d3; --basic:#6fcf7e;
+  --code-bg:#0a0d12; --code-fg:#e6ebf2; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f131a; --surface:#171c25; --fg:#e8ecf2; --muted:#9aa5b5; --line:#2a313d;
+  --accent:#ff6a52; --accent-ink:#1a0b08; --accent-soft:#2c1814;
+  --adv:#a592ff; --mid:#4fc3d3; --basic:#6fcf7e;
+  --code-bg:#0a0d12; --code-fg:#e6ebf2; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.65;
+  padding-block:0 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto;min-width:0}
+h1,h2,h3{font-family:var(--font-display);line-height:1.15;text-wrap:balance;margin:0}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{padding-block:48px 24px}
+.eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(2rem,6vw,3.25rem);font-weight:700;margin-top:12px}
+h1 span{color:var(--accent)}
+.lead{max-width:62ch;color:var(--muted);font-size:1.075rem;margin:16px 0 0}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-block:24px 8px}
+.controls span{font-size:14px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{font:inherit;font-size:14px;font-weight:500;padding:9px 14px;border:0;background:transparent;color:var(--fg);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.trail{display:flex;flex-direction:column;gap:20px;margin-top:24px}
+.trail[data-order="up"]{flex-direction:column-reverse}
+.mod{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px;min-width:0}
+.badge{display:inline-block;font-family:var(--font-mono);font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid currentColor}
+.b-adv{color:var(--adv)} .b-mid{color:var(--mid)} .b-basic{color:var(--basic)}
+.mod h2{font-size:1.5rem;margin-top:12px}
+.mod h3{font-size:1.05rem;margin-top:24px}
+.mod p,.mod li{max-width:68ch}
+.mod ul,.mod ol{padding-left:1.2em;margin:8px 0}
+.mod li{margin-block:4px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0}
+.node{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:500;background:var(--bg)}
+.node small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.node.trig{border-color:var(--accent);background:var(--accent-soft)}
+.node.ai{border-color:var(--adv)}
+.arr{color:var(--muted)}
+.tbl{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:480px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--font-mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.code{position:relative;margin:12px 0}
+pre{margin:0;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow-x:auto;font-family:var(--font-mono);font-size:13px;line-height:1.6;white-space:pre-wrap}
+.copy{position:absolute;top:8px;right:8px;font:inherit;font-size:12px;padding:4px 10px;border-radius:6px;border:1px solid #3a4352;background:#1b2230;color:#e6ebf2;cursor:pointer}
+.note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:16px 0;font-size:15px;max-width:68ch}
+section.block{margin-top:40px}
+section.block h2{font-size:1.4rem;margin-bottom:12px}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;padding:0;list-style:none;margin:0}
+.links li{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0;font-size:15px}
+.links li small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.links a{font-weight:600;overflow-wrap:anywhere}
+.check label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.check input{margin-top:6px;accent-color:var(--accent)}
+footer{margin-top:40px;color:var(--muted);font-size:13px}
+@media (max-width:520px){.mod{padding:18px}.arr{display:none}}
+@media (prefers-reduced-motion:no-preference){.seg button{transition:background .15s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">Atividade de aula · Automação com n8n</div>
+  <h1>Formulários e agentes de IA no <span>n8n</span></h1>
+  <p class="lead">Você vai montar um fluxo real: uma pessoa preenche um formulário nativo do n8n, um agente de IA lê as respostas, classifica o pedido e devolve uma resposta. Cada módulo abaixo explica uma peça desse fluxo. Por padrão a trilha começa pelo resultado final (avançado) e desce até os fundamentos.</p>
+  <div class="controls">
+    <span>Ordem da trilha:</span>
+    <div class="seg" role="group" aria-label="Ordem da trilha">
+      <button id="ord-down" type="button" aria-pressed="true">Avançado → Básico</button>
+      <button id="ord-up" type="button" aria-pressed="false">Básico → Avançado</button>
+    </div>
+  </div>
+</header>
+
+<main class="trail" id="trail" data-order="down">
+
+<!-- Módulo avançado 1 -->
+<article class="mod">
+  <span class="badge b-adv">Avançado</span>
+  <h2>Projeto final: triagem de pedidos com formulário e agente</h2>
+  <p>Este é o fluxo completo da atividade. Uma escola, loja ou equipe recebe mensagens de pessoas diferentes. O formulário coleta os dados, o agente classifica a mensagem (elogio, reclamação, sugestão ou dúvida) e escreve uma resposta educada. A pessoa vê a confirmação na própria tela.</p>
+  <div class="flow" aria-label="Arquitetura do fluxo">
+    <div class="node trig">Form Trigger<small>coleta os dados</small></div><span class="arr">→</span>
+    <div class="node ai">AI Agent<small>classifica e responde</small></div><span class="arr">→</span>
+    <div class="node">Form (Form Ending)<small>mostra a resposta</small></div>
+  </div>
+  <div class="flow" aria-label="Sub-nós do agente">
+    <div class="node ai">Chat Model<small>modelo de linguagem + credencial</small></div>
+    <div class="node ai">Tool<small>ao menos uma ferramenta</small></div>
+    <div class="node ai">Memory (opcional)<small>contexto da conversa</small></div>
+  </div>
+  <h3>Campos do formulário</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Rótulo</th><th>Tipo</th><th>Obrigatório</th></tr></thead>
+    <tbody>
+      <tr><td>Nome</td><td>Texto</td><td>Sim</td></tr>
+      <tr><td>E-mail</td><td>Texto</td><td>Sim</td></tr>
+      <tr><td>Assunto</td><td>Lista suspensa (Pedido, Problema, Ideia, Outro)</td><td>Sim</td></tr>
+      <tr><td>Mensagem</td><td>Texto longo</td><td>Sim</td></tr>
+    </tbody></table></div>
+  <h3>Mensagem do sistema do agente</h3>
+  <div class="code"><pre id="sys">Você é um assistente de atendimento educado e objetivo.
+Leia a mensagem recebida e faça duas coisas:
+1. Classifique em UMA categoria: elogio, reclamação, sugestão ou dúvida.
+2. Escreva uma resposta curta (no máximo 4 linhas) em português, chamando a pessoa pelo nome.
+Responda neste formato:
+Categoria: <categoria>
+Resposta: <texto></pre><button class="copy" data-target="sys" type="button">Copiar</button></div>
+  <h3>Texto enviado ao agente (Prompt Type: Define below)</h3>
+  <div class="code"><pre id="usr">Nome: {{ $json["Nome"] }}
+Assunto: {{ $json["Assunto"] }}
+Mensagem: {{ $json["Mensagem"] }}</pre><button class="copy" data-target="usr" type="button">Copiar</button></div>
+  <div class="note"><strong>Para entregar:</strong> prints do fluxo completo, do formulário preenchido e da resposta do agente, mais uma frase explicando o que cada nó faz.</div>
+</article>
+
+<!-- Módulo avançado 2 -->
+<article class="mod">
+  <span class="badge b-adv">Avançado</span>
+  <h2>Formulário de várias páginas com um agente que conduz a conversa</h2>
+  <p>O nó <strong>n8n Form</strong> permite continuar o formulário em novas páginas, com nós de lógica entre elas. Combinado com um agente, a pergunta de cada página pode ser gerada pela IA e a resposta da pessoa volta para o agente, formando um ciclo. É o padrão de uma entrevista automatizada.</p>
+  <ul>
+    <li>O fluxo começa obrigatoriamente com o <strong>Form Trigger</strong>.</li>
+    <li>Cada nó <strong>Form</strong> seguinte mostra uma nova página quando recebe dados do nó anterior.</li>
+    <li>A página final usa o tipo <strong>Form Ending</strong>, que exibe uma mensagem de conclusão ou redireciona a pessoa.</li>
+    <li>Quando há ramificações, só uma página de encerramento aparece por execução.</li>
+  </ul>
+  <p>Estude o template da comunidade <a href="https://n8n.io/workflows/2566" target="_blank" rel="noopener">Conversational Interviews with AI Agents and n8n Forms</a> e o post que explica a ideia: <a href="https://community.n8n.io/t/build-your-own-ai-interview-agents-with-n8n-forms/62312" target="_blank" rel="noopener">Build your own AI Interview Agents with n8n Forms</a>. O template guarda a sessão em Redis e usa Groq como modelo, mas você pode trocar por outro modelo.</p>
+  <div class="note">Dica de aula: antes de copiar o template, desenhe no papel o ciclo (pergunta → resposta → pergunta) e marque onde ele termina.</div>
+</article>
+
+<!-- Módulo intermediário 1 -->
+<article class="mod">
+  <span class="badge b-mid">Intermediário</span>
+  <h2>O nó AI Agent: modelo, ferramentas e memória</h2>
+  <p>O agente recebe um pedido, decide quais ferramentas usar e responde. Diferente de uma cadeia fixa de passos, é o modelo de linguagem que escolhe a ação. No n8n, todos os nós AI Agent atuais funcionam como <em>Tools Agent</em>.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Peça</th><th>Para que serve</th></tr></thead>
+    <tbody>
+      <tr><td>Chat Model</td><td>O modelo de linguagem. Exige credencial (chave de API) do provedor escolhido, que pode gerar custo.</td></tr>
+      <tr><td>Tool</td><td>Capacidade extra do agente (consultar planilha, chamar outro fluxo, enviar e-mail). A documentação informa que é preciso conectar ao menos uma ferramenta; confira na sua versão.</td></tr>
+      <tr><td>Memory</td><td>Guarda o histórico para conversas contínuas. Não persiste entre sessões por padrão.</td></tr>
+      <tr><td>System Message</td><td>Instruções fixas que definem o papel e o formato da resposta.</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li>Escreva a mensagem do sistema com papel, regras e formato de saída.</li>
+    <li>Teste com mensagens diferentes e ajuste o texto até a resposta ficar estável.</li>
+    <li>Nunca publique sua chave de API em prints de entrega.</li>
+  </ul>
+  <p>Leia: <a href="https://docs.n8n.io/integrations/builtin/cluster-nodes/root-nodes/n8n-nodes-langchain.agent/" target="_blank" rel="noopener">AI Agent node</a> · <a href="https://docs.n8n.io/build/integrate-ai/understand-ai-components/what-agents-do.md" target="_blank" rel="noopener">O que os agentes fazem</a>.</p>
+</article>
+
+<!-- Módulo intermediário 2 -->
+<article class="mod">
+  <span class="badge b-mid">Intermediário</span>
+  <h2>Levando os dados do formulário até o agente</h2>
+  <p>O nome do campo (<em>Field Name</em>) é a chave usada na saída do Form Trigger. Nos nós seguintes você a referencia com uma expressão.</p>
+  <div class="code"><pre id="expr">{{ $json["Mensagem"] }}</pre><button class="copy" data-target="expr" type="button">Copiar</button></div>
+  <ol>
+    <li>Execute o Form Trigger uma vez em modo de teste para o n8n registrar os campos.</li>
+    <li>No nó AI Agent, escolha <strong>Define below</strong> no prompt e arraste os campos da coluna de entrada para o texto.</li>
+    <li>Confira na saída do nó se a expressão virou o texto digitado no formulário.</li>
+  </ol>
+  <h3>Preencher campos pela URL</h3>
+  <p>Em produção, parâmetros na URL definem valores iniciais dos campos. Exemplo da documentação: <code>?email=jane.doe%40example.com&amp;name=Jane%20Doe</code>. Em modo de teste isso não funciona.</p>
+  <h3>Como responder ao envio</h3>
+  <p>Em <strong>Form Response</strong> escolha mostrar um texto de confirmação ou redirecionar para outra URL. Para exibir a resposta do agente, use um nó Form com página de encerramento (Form Ending).</p>
+</article>
+
+<!-- Módulo básico 1 -->
+<article class="mod">
+  <span class="badge b-basic">Básico</span>
+  <h2>Criando o formulário com o Form Trigger</h2>
+  <p>O <strong>n8n Form Trigger</strong> inicia um fluxo quando alguém envia um formulário. O n8n gera a página web para você. Não precisa de HTML.</p>
+  <ol>
+    <li>Abra um workflow novo e clique em <strong>Add first step</strong>.</li>
+    <li>Busque <strong>n8n Form Trigger</strong> (On form submission).</li>
+    <li>Preencha <strong>Form Title</strong> (vira o título da página) e <strong>Form Description</strong> (subtítulo).</li>
+    <li>Em <strong>Form Fields</strong>, adicione cada campo: rótulo, tipo, e se é obrigatório. Há tipos como texto, número, data, lista suspensa, arquivo e HTML personalizado.</li>
+    <li>Em <strong>Add Option</strong>, ajuste o texto do botão, esconda a marca "Form automated with n8n" ou aplique CSS próprio.</li>
+  </ol>
+  <h3>URL de teste e URL de produção</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Test URL</th><th>Production URL</th></tr></thead>
+    <tbody>
+      <tr><td>Quando usar</td><td>Enquanto você constrói</td><td>Para compartilhar com outras pessoas</td></tr>
+      <tr><td>Dados no editor</td><td>Aparecem no fluxo</td><td>Não aparecem (veja em Executions)</td></tr>
+      <tr><td>Requisito</td><td>Executar o passo ou o workflow</td><td>Salvar e ativar o workflow</td></tr>
+    </tbody></table></div>
+  <p>Autenticação disponível: nenhuma ou Basic Auth, e em versões recentes também login de usuário do n8n.</p>
+  <p>Leia: <a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.formtrigger/" target="_blank" rel="noopener">n8n Form Trigger</a> · <a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.form/" target="_blank" rel="noopener">n8n Form</a>.</p>
+</article>
+
+<!-- Módulo básico 2 -->
+<article class="mod">
+  <span class="badge b-basic">Básico</span>
+  <h2>Fundamentos: o que é o n8n e como começar</h2>
+  <p>O n8n é uma ferramenta de automação visual. Você monta <strong>workflows</strong> ligando <strong>nós</strong>. Cada nó faz uma coisa: receber um dado, transformar, chamar uma API, enviar uma mensagem. O primeiro nó é sempre um <strong>gatilho (trigger)</strong>, que decide quando o fluxo roda.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Termo</th><th>Significado</th></tr></thead>
+    <tbody>
+      <tr><td>Workflow</td><td>O fluxo completo, do gatilho ao resultado.</td></tr>
+      <tr><td>Node (nó)</td><td>Um passo do fluxo.</td></tr>
+      <tr><td>Trigger</td><td>O nó que inicia o fluxo (aqui, o formulário).</td></tr>
+      <tr><td>Execution</td><td>Uma rodada do fluxo, com seus dados.</td></tr>
+      <tr><td>Credential</td><td>Login ou chave de API guardada com segurança.</td></tr>
+    </tbody></table></div>
+  <h3>Três formas de começar</h3>
+  <ul>
+    <li><strong>n8n Cloud:</strong> conta com período de teste, sem instalar nada. Caminho mais simples para a aula.</li>
+    <li><strong>npm:</strong> com Node.js instalado, rode <code>npm install -g n8n</code> e depois <code>n8n start</code>.</li>
+    <li><strong>Docker:</strong> imagem oficial do n8n, porta 5678 e um volume para guardar seus workflows.</li>
+  </ul>
+  <div class="note">Primeiro exercício: crie um workflow só com Form Trigger, um campo "Nome" e o botão de teste. Envie o formulário e veja o dado na saída do nó.</div>
+</article>
+
+</main>
+
+<section class="block">
+  <h2>Para estudar: sites e documentação</h2>
+  <ul class="links">
+    <li><a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.formtrigger/" target="_blank" rel="noopener">Doc oficial: n8n Form Trigger</a><small>Campos, URLs de teste e produção, opções.</small></li>
+    <li><a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.form/" target="_blank" rel="noopener">Doc oficial: n8n Form</a><small>Formulários de várias páginas e página final.</small></li>
+    <li><a href="https://docs.n8n.io/integrations/builtin/cluster-nodes/root-nodes/n8n-nodes-langchain.agent/" target="_blank" rel="noopener">Doc oficial: AI Agent</a><small>Como montar um agente com modelo e ferramentas.</small></li>
+    <li><a href="https://docs.n8n.io/integrations/builtin/cluster-nodes/root-nodes/n8n-nodes-langchain.agent/tools-agent/" target="_blank" rel="noopener">Doc oficial: Tools Agent</a><small>Como o agente escolhe ferramentas.</small></li>
+    <li><a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-langchain.chattrigger" target="_blank" rel="noopener">Doc oficial: Chat Trigger</a><small>Alternativa ao formulário para conversas com o agente.</small></li>
+    <li><a href="https://n8n.io/workflows/" target="_blank" rel="noopener">Templates de workflows do n8n</a><small>Fluxos prontos para importar e estudar.</small></li>
+    <li><a href="https://blog.n8n.io/ai-agents/" target="_blank" rel="noopener">Blog n8n: introdução a agentes de IA</a><small>Leitura para quem está começando.</small></li>
+    <li><a href="https://community.n8n.io/t/beginner-course-1-9-introduction-to-automation/48589" target="_blank" rel="noopener">Curso para iniciantes (9 vídeos)</a><small>Fórum oficial, com os vídeos e perguntas.</small></li>
+    <li><a href="https://horadecodar.com.br/criar-agentes-ia-n8n-guia/" target="_blank" rel="noopener">Hora de Codar: criar agentes de IA no n8n</a><small>Guia em português com passo a passo.</small></li>
+    <li><a href="https://www.freecodecamp.org/news/learn-n8n-to-design-develop-and-deploy-production-grade-ai-agents/" target="_blank" rel="noopener">freeCodeCamp: agentes de IA com n8n</a><small>Curso em vídeo, nível iniciante (em inglês).</small></li>
+    <li><a href="https://www.freecodecamp.org/news/build-complex-workflows-with-n8n-and-master-ai-integration/" target="_blank" rel="noopener">freeCodeCamp: workflows complexos com IA</a><small>Do iniciante ao avançado (em inglês).</small></li>
+    <li><a href="https://www.freecodecamp.org/news/create-scalable-ai-automations-with-n8n/" target="_blank" rel="noopener">freeCodeCamp: automações de IA escaláveis</a><small>Curso curto, cerca de 1 hora (em inglês).</small></li>
+  </ul>
+</section>
+
+<section class="block">
+  <h2>Para assistir: canais no YouTube</h2>
+  <p style="color:var(--muted);max-width:62ch">Os links abaixo abrem a busca do YouTube pelo nome do canal ou do vídeo, para sempre levar ao conteúdo atual.</p>
+  <ul class="links">
+    <li><a href="https://www.youtube.com/results?search_query=n8n+beginner+course" target="_blank" rel="noopener">n8n (canal oficial)</a><small>Beginner Course e Advanced Course, em inglês.</small></li>
+    <li><a href="https://www.youtube.com/results?search_query=Hora+de+Codar+n8n" target="_blank" rel="noopener">Hora de Codar</a><small>Em português, com foco em agentes de IA.</small></li>
+    <li><a href="https://www.youtube.com/results?search_query=Crie+o+seu+primeiro+Agente+de+IA+Tutorial+completo+n8n" target="_blank" rel="noopener">Vídeo: Crie o seu primeiro Agente de IA – Tutorial completo n8n</a><small>Passo a passo em português.</small></li>
+    <li><a href="https://www.youtube.com/results?search_query=freeCodeCamp+n8n+course" target="_blank" rel="noopener">freeCodeCamp.org</a><small>Cursos longos e gratuitos sobre n8n e IA.</small></li>
+    <li><a href="https://www.youtube.com/results?search_query=n8n+form+trigger+ai+agent+tutorial" target="_blank" rel="noopener">Busca: n8n form trigger + AI agent</a><small>Tutoriais do tema desta aula.</small></li>
+    <li><a href="https://www.youtube.com/results?search_query=n8n+formul%C3%A1rio+agente+de+IA" target="_blank" rel="noopener">Busca: n8n formulário + agente de IA</a><small>Resultados em português.</small></li>
+  </ul>
+</section>
+
+<section class="block check">
+  <h2>Checklist da atividade</h2>
+  <label><input type="checkbox" data-k="1"><span>Criei uma conta no n8n Cloud ou instalei o n8n.</span></label>
+  <label><input type="checkbox" data-k="2"><span>Montei o Form Trigger com 4 campos e testei na Test URL.</span></label>
+  <label><input type="checkbox" data-k="3"><span>Conectei um AI Agent com modelo, ferramenta e mensagem do sistema.</span></label>
+  <label><input type="checkbox" data-k="4"><span>O agente recebe os campos do formulário por expressões.</span></label>
+  <label><input type="checkbox" data-k="5"><span>A pessoa vê a resposta numa página final do formulário.</span></label>
+  <label><input type="checkbox" data-k="6"><span>Ativei o workflow e testei com a Production URL.</span></label>
+  <label><input type="checkbox" data-k="7"><span>Tirei os prints de entrega sem expor minha chave de API.</span></label>
+</section>
+
+<footer>Fontes: documentação oficial do n8n, fórum e templates da comunidade n8n, Hora de Codar e freeCodeCamp. Nomes de nós e opções podem mudar entre versões do n8n; confira na documentação.</footer>
+</div>
+
+<script>
+(function(){
+  var trail=document.getElementById('trail');
+  var down=document.getElementById('ord-down'), up=document.getElementById('ord-up');
+  function setOrder(o){
+    trail.setAttribute('data-order',o);
+    down.setAttribute('aria-pressed',o==='down');
+    up.setAttribute('aria-pressed',o==='up');
+  }
+  down.addEventListener('click',function(){setOrder('down')});
+  up.addEventListener('click',function(){setOrder('up')});
+
+  document.querySelectorAll('.copy').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var el=document.getElementById(btn.getAttribute('data-target'));
+      var txt=el.textContent;
+      function done(){btn.textContent='Copiado';setTimeout(function(){btn.textContent='Copiar'},1500)}
+      function fallback(){
+        var r=document.createRange();r.selectNodeContents(el);
+        var s=window.getSelection();s.removeAllRanges();s.addRange(r);
+        btn.textContent='Selecionado';setTimeout(function(){btn.textContent='Copiar'},1500);
+      }
+      try{navigator.clipboard.writeText(txt).then(done,fallback)}catch(e){fallback()}
+    });
+  });
+
+  var KEY='n8n-form-ia-checklist';
+  var saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+  document.querySelectorAll('.check input').forEach(function(cb){
+    var k=cb.getAttribute('data-k');
+    if(saved[k])cb.checked=true;
+    cb.addEventListener('change',function(){
+      saved[k]=cb.checked;
+      try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}
+    });
+  });
+})();
+</script>
+</body>
+</html>
